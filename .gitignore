@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+classical_28vols.db
+*.db-wal
+*.db-shm
+*.db.tmp.gz
+.streamlit/secrets.toml
+.DS_Store

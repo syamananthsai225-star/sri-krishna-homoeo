@@ -1,0 +1,23 @@
+You are connected to my GitHub repository for the Sri Krishna Homoeo Classical Homeopathy Clinical Software.
+
+Please inspect the entire repository and make it 100% deployment-ready and verified without altering the clinical rules:
+
+1. Verify the repository structure:
+   - app.py (Streamlit web app with Sarvam AI sarvam-105b default + Gemini API fallback)
+   - engine.py (deterministic 28-volume SQLite FTS5 search engine + locked temperature=0.0 + strictly 3 remedies + Output 1 Doctor's Clinical Analysis PDF + Output 2 Patient Return Sheet PDF)
+   - db_parts/classical_28vols.db.gz.part1..part3 (pre-indexed 16 classical homeopathy books / 28 volumes / 6,253,678 words / 806,815 lines; auto-reconstructed into classical_28vols.db on first startup via ensure_db_ready())
+   - V4_Case_Sheets/ (the 3 final Men's, Women's, and Children's V4 PDFs; NEVER modify these 3 PDFs)
+   - requirements.txt and Dockerfile
+
+2. Non-negotiable clinical rules to preserve strictly:
+   - Scan 100% of all 28 volumes in classical_28vols.db before selecting remedies.
+   - Recommend strictly 3 remedies only (never 4 or 5), ranked by deterministic repertory and Materia Medica evidence.
+   - Always generate both Output 1 (Doctor's Clinical Analysis Sheet with exact book/volume citations and Organon principles) and Output 2 (Plain-English Patient Return Sheet) as clean downloadable PDFs.
+   - Keep temperature = 0.0 for consistent remedy selection.
+   - Keep Sarvam AI (https://api.sarvam.ai/v1/chat/completions, model sarvam-105b) as the default provider, with Google Gemini API as an optional toggle in the sidebar.
+   - Ensure the UI is clean, simple, and mobile-friendly so any doctor or assistant can upload a filled Men's, Women's, or Children's V4 sheet and download both PDFs in 2 clicks.
+
+3. Test and verify:
+   - Confirm ensure_db_ready() cleanly reconstructs classical_28vols.db and reports 28 volumes / 806,815 lines.
+   - Verify requirements.txt installs cleanly and app.py launches without errors on Streamlit Community Cloud (or Google Cloud Run).
+   - Commit any fixes directly to the GitHub repository and give me the exact 1-click deployment steps and secret environment variable name (SARVAM_API_KEY) so I can launch my live webpage link immediately.
