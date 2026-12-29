@@ -66,38 +66,26 @@ def _build_zip_bytes(result):
 st.title("Sri Krishna Homoeo")
 st.caption("Classical 28-Volume Case Analyzer | Upload any filled Men's, Women's, or Children's V4 Case-Taking Sheet to scan all 28 volumes and download Output 1 (Doctor's Analysis) & Output 2 (Patient Return Sheet).")
 
-with st.sidebar:
-    st.header("AI Provider & Settings")
-    provider_label = st.radio(
-        "Choose AI Provider",
-        ["Sarvam AI (INR 100 Free Credits)", "Google Gemini API"],
-        index=0
-    )
-    provider = "sarvam" if "Sarvam" in provider_label else "gemini"
+MODEL_OPTIONS = {
+    "deepseek-flash (Budget | DeepSeek API)": ("deepseek", "deepseek-flash", "DEEPSEEK_API_KEY", "DeepSeek"),
+    "gemini-3.8-flash (Budget | Gemini API)": ("gemini", "gemini-3.8-flash", "GEMINI_API_KEY", "Gemini"),
+    "gemini-4-neon (Super Accurate | Gemini API)": ("gemini", "gemini-4-neon", "GEMINI_API_KEY", "Gemini"),
+    "gemini-4-carbon (Super Accurate | Gemini API)": ("gemini", "gemini-4-carbon", "GEMINI_API_KEY", "Gemini"),
+}
 
-    if provider == "sarvam":
-        saved_key = _get_secret("SARVAM_API_KEY")
-        if saved_key:
-            st.success("Sarvam AI Key: Connected")
-            override = st.text_input("Optional: Override Sarvam API Key", type="password")
-            api_key = override.strip() if override.strip() else saved_key
-        else:
-            api_key = st.text_input("Sarvam AI API Key", type="password", help="Get INR 100 free credits at dashboard.sarvam.ai")
-        model_name = st.selectbox("Sarvam Model", ["sarvam-105b", "sarvam-105b-conversations"], index=0)
+with st.sidebar:
+    st.header("AI Model & Settings")
+    model_label = st.selectbox("Select AI Model", list(MODEL_OPTIONS.keys()), index=0)
+    provider, model_name, key_name, key_label = MODEL_OPTIONS[model_label]
+
+    saved_key = _get_secret(key_name)
+    if saved_key:
+        st.success(f"{key_label} API Key: Connected")
+        override = st.text_input(f"Optional: Override {key_label} API Key", type="password")
+        api_key = override.strip() if override.strip() else saved_key
     else:
-        saved_key = _get_secret("GEMINI_API_KEY")
-        if saved_key:
-            st.success("Gemini API Key: Connected")
-            override = st.text_input("Optional: Override Gemini API Key", type="password")
-            api_key = override.strip() if override.strip() else saved_key
-        else:
-            api_key = st.text_input("Gemini API Key", type="password", help="Get a free key at aistudio.google.com/apikey")
-        model_choice = st.selectbox(
-            "Gemini Model",
-            ["gemini-helium", "gemini-4-carbon", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.5-flash-lite", "Custom model..."],
-            index=0
-        )
-        model_name = st.text_input("Custom Model ID", value="gemini-helium").strip() if model_choice == "Custom model..." else model_choice
+        api_key = st.text_input(f"{key_label} API Key", type="password",
+                                help="DeepSeek key from platform.deepseek.com, or Gemini key from aistudio.google.com/apikey")
 
     st.divider()
     st.subheader("28-Volume Classical Library")
@@ -124,7 +112,7 @@ extra_notes = st.text_area(
 
 if st.button("Generate Clinical Reports (Output 1 & Output 2)", type="primary", width="stretch"):
     if not api_key:
-        st.error(f"Please enter your {'Sarvam AI' if provider == 'sarvam' else 'Gemini'} API key in the sidebar.")
+        st.error(f"Please enter your {key_label} API key in the sidebar.")
         st.stop()
     if not uploaded and not extra_notes.strip():
         st.warning("Please upload a filled V4 Case-Taking Sheet or enter clinical notes first.")

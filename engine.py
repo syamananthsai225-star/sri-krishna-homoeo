@@ -44,30 +44,30 @@ def _extract_json_object(raw_text):
 
 
 def _call_llm_json(provider, api_key, model_name, prompt_text, file_bytes=None, file_mime=None):
-    provider = (provider or "sarvam").strip().lower()
-    if provider == "sarvam":
+    provider = (provider or "deepseek").strip().lower()
+    if provider == "deepseek":
         headers = {
             "Authorization": f"Bearer {api_key.strip()}",
-            "api-subscription-key": api_key.strip(),
             "Content-Type": "application/json",
         }
         payload = {
-            "model": model_name,
+            "model": model_name or "deepseek-flash",
             "messages": [
                 {"role": "system", "content": "Return ONLY a single valid JSON object with no markdown fences and no extra prose."},
                 {"role": "user", "content": prompt_text},
             ],
             "temperature": 0.0,
+            "response_format": {"type": "json_object"},
             "max_tokens": 8192,
         }
         resp = requests.post(
-            "https://api.sarvam.ai/v1/chat/completions",
+            "https://api.deepseek.com/chat/completions",
             headers=headers,
             json=payload,
             timeout=180,
         )
         if resp.status_code != 200:
-            raise RuntimeError(f"Sarvam AI API error ({resp.status_code}): {resp.text[:400]}")
+            raise RuntimeError(f"DeepSeek API error ({resp.status_code}): {resp.text[:400]}")
         data = resp.json()
         content = data["choices"][0]["message"]["content"]
         usage = data.get("usage", {})
@@ -90,6 +90,7 @@ def _call_llm_json(provider, api_key, model_name, prompt_text, file_bytes=None, 
         out_tok = getattr(resp.usage_metadata, "candidates_token_count", 0) or 0
         return _extract_json_object(resp.text), in_tok, out_tok
 
+
 import time
 from collections import defaultdict
 from pypdf import PdfReader
@@ -102,11 +103,10 @@ from reportlab.pdfgen import canvas as pdfcanvas
 
 USD_TO_INR = 92.84
 PRICING_USD_PER_1M = {
-    "gemini-helium": (1.50, 7.50),
+    "deepseek-flash": (0.30, 1.20),
+    "gemini-3.8-flash": (0.75, 3.75),
     "gemini-4-neon": (3.00, 15.00),
     "gemini-4-carbon": (4.00, 20.00),
-    "gemini-3.8-flash": (0.75, 3.75),
-    "gemini-3.5-flash-lite": (0.30, 2.50),
 }
 
 CANONICAL_REMEDIES = [
@@ -1019,7 +1019,7 @@ def analyze_patient_case(
     file_mime=None,
     case_text="",
     extra_comments="",
-    provider="sarvam"
+    provider="deepseek"
 ):
     ensure_db_ready(db_path)
     if not os.path.exists(db_path):
@@ -1372,12 +1372,8 @@ GATE B INCOMPATIBILITY BLOCKS:
 
     total_in = in_1 + in_15 + in_2
     total_out = out_1 + out_15 + out_2
-    if (provider or "").lower() == "sarvam":
-        # Sarvam 105B introductory INR pricing: INR 10 / 1M input, INR 25 / 1M output
-        cost_inr = (total_in / 1_000_000) * 10.0 + (total_out / 1_000_000) * 25.0
-    else:
-        in_rate, out_rate = PRICING_USD_PER_1M.get(model_name, (1.50, 7.50))
-        cost_inr = ((total_in / 1_000_000) * in_rate + (total_out / 1_000_000) * out_rate) * 92.82
+    in_rate, out_rate = PRICING_USD_PER_1M.get(model_name, (0.75, 3.75))
+    cost_inr = ((total_in / 1_000_000) * in_rate + (total_out / 1_000_000) * out_rate) * 92.82
 
     patient_name = case_json.get("patient_name") or "Patient"
     safe_name = re.sub(r"[^A-Za-z0-9]+", "_", patient_name).strip("_") or "Patient"

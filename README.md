@@ -6,7 +6,7 @@ Ready-to-deploy web application backed by **16 classical homeopathy books (28 vo
 
 | Path | What it is |
 | --- | --- |
-| `app.py` | Streamlit web app. Sarvam AI `sarvam-105b` is the default provider; Google Gemini API is an optional sidebar toggle (default Gemini model `gemini-helium`). Reports stay in session state, so a download click never loses them, and three download buttons appear: Output 1 PDF, Output 2 PDF, and a ZIP with both. |
+| `app.py` | Streamlit web app. One "Select AI Model" dropdown with exactly 4 models: `deepseek-flash` (Budget, DeepSeek API, default), `gemini-3.8-flash` (Budget), `gemini-4-neon` (Super Accurate) and `gemini-4-carbon` (Super Accurate). Reports stay in session state, so a download click never loses them, and three download buttons appear: Output 1 PDF, Output 2 PDF, and a ZIP with both. |
 | `engine.py` | Deterministic SQLite FTS5 search engine over all 28 volumes, locked `temperature = 0.0`, strictly 3 remedies, Output 1 Doctor's Clinical Analysis PDF and Output 2 Patient Return Sheet PDF. |
 | `db_parts/classical_28vols.db.gz.part1..part3` | The pre-indexed database split into 3 parts (15 MB + 15 MB + 12 MB, each under 16 MB). Rebuilt into `classical_28vols.db` on first startup. |
 | `V4_Case_Sheets/` | The 3 final Men's, Women's and Children's V4 case-taking PDFs. Do not modify these files. |
@@ -19,7 +19,7 @@ Ready-to-deploy web application backed by **16 classical homeopathy books (28 vo
 - Strictly 3 remedies only, ranked by deterministic repertory and Materia Medica evidence.
 - Both Output 1 (Doctor's Clinical Analysis Sheet, with book/volume citations and Organon principles) and Output 2 (plain-English Patient Return Sheet) are always generated as downloadable PDFs.
 - `temperature = 0.0` for consistent remedy selection.
-- Gemini models and prices in `PRICING_USD_PER_1M`: `gemini-helium` (1.50, 7.50), `gemini-4-neon` (3.00, 15.00), `gemini-4-carbon` (4.00, 20.00), `gemini-3.8-flash` (0.75, 3.75), `gemini-3.5-flash-lite` (0.30, 2.50).
+- Models and prices in `PRICING_USD_PER_1M` (USD per 1M in/out): `deepseek-flash` (0.30, 1.20), `gemini-3.8-flash` (0.75, 3.75), `gemini-4-neon` (3.00, 15.00), `gemini-4-carbon` (4.00, 20.00).
 
 ## Quick Deploy (Streamlit Community Cloud - free)
 
@@ -27,16 +27,17 @@ Ready-to-deploy web application backed by **16 classical homeopathy books (28 vo
 2. Go to [share.streamlit.io](https://share.streamlit.io), pick the repository, set Main file path to `app.py`.
 3. In **Advanced Settings -> Secrets**, add:
    ```
-   SARVAM_API_KEY = "your_sarvam_key"
+   DEEPSEEK_API_KEY = "your_deepseek_key"
+   GEMINI_API_KEY = "your_gemini_key"
    ```
-   Optionally add `GEMINI_API_KEY = "your_gemini_key"` and `APP_PASSWORD = "clinic_password"` (a login gate).
+   Optionally add `APP_PASSWORD = "clinic_password"` (a login gate).
 4. Click **Deploy**. First startup takes a minute while `ensure_db_ready()` rebuilds the 192 MB database from `db_parts/`.
 
 ## Deploy on Google Cloud Run (Docker)
 
 ```
 gcloud run deploy sri-krishna-homoeo --source . --port 8080 \
-  --set-env-vars SARVAM_API_KEY=your_sarvam_key
+  --set-env-vars DEEPSEEK_API_KEY=your_deepseek_key
 ```
 
 ## Clinical accuracy upgrade
