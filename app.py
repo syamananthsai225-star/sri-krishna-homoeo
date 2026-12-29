@@ -13,32 +13,52 @@ st.set_page_config(
     layout="centered"
 )
 
-LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sri_krishna_homoeo_logo.png")
+ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+LOGO_LIGHT = os.path.join(ASSETS_DIR, "sri_krishna_homoeo_logo.png")
+LOGO_DARK = os.path.join(ASSETS_DIR, "sri_krishna_homoeo_logo_dark.png")
 
-# Sri Krishna Homoeo brand palette: deep teal #093633, gold #C8A561, cream #F8F7F3
-st.markdown(
-    """
+
+def _is_dark_mode():
+    try:
+        theme = st.context.theme
+        t = theme.get("type") if hasattr(theme, "get") else getattr(theme, "type", None)
+        return str(t).lower() == "dark"
+    except Exception:
+        return False
+
+
+# Sri Krishna Homoeo brand palette: deep teal #093633, gold #C8A561, cream #F8F7F3.
+# Light: teal ink on cream. Dark: cream ink on deep teal, gold accents.
+_DARK = _is_dark_mode()
+if _DARK:
+    _VARS = ("--skh-bg:#0B2B28; --skh-surface:#123A35; --skh-heading:#E8F1ED; --skh-text:#E8F1ED; "
+             "--skh-accent:#C8A561; --skh-line:#1F4B45; --skh-btn:#C8A561; --skh-btn-text:#0B2B28; --skh-muted:#9FB5AF;")
+else:
+    _VARS = ("--skh-bg:#F8F7F3; --skh-surface:#EFEBDF; --skh-heading:#093633; --skh-text:#1E2B29; "
+             "--skh-accent:#C8A561; --skh-line:#DCD5C4; --skh-btn:#093633; --skh-btn-text:#F8F7F3; --skh-muted:#6E7B76;")
+
+_BRAND_CSS = """
     <style>
-    :root { --skh-teal:#093633; --skh-teal-soft:#14524C; --skh-gold:#C8A561; --skh-cream:#F8F7F3; --skh-sand:#EFEBDF; }
-    .stApp { background-color: #F8F7F3; }
-    h1, h2, h3 { color: #093633 !important; }
-    [data-testid="stSidebar"] { background-color: #EFEBDF; border-right: 1px solid #DCD5C4; }
-    [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color: #093633 !important; }
+    :root { """ + _VARS + """ }
+    .stApp { background-color: var(--skh-bg); }
+    h1, h2, h3 { color: var(--skh-heading) !important; }
+    p, label { color: var(--skh-text); }
+    [data-testid="stSidebar"] { background-color: var(--skh-surface); border-right: 1px solid var(--skh-line); }
+    [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color: var(--skh-heading) !important; }
     .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
-        background-color: #093633; border-color: #093633; color: #F8F7F3;
+        background-color: var(--skh-btn); border-color: var(--skh-btn); color: var(--skh-btn-text);
     }
     .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
-        background-color: #14524C; border-color: #C8A561;
+        border-color: var(--skh-accent); filter: brightness(1.08);
     }
     .stButton > button[kind="secondary"], .stDownloadButton > button[kind="secondary"] {
-        border-color: #C8A561; color: #093633; background-color: #FFFDF8;
+        border-color: var(--skh-accent); color: var(--skh-heading); background-color: transparent;
     }
-    hr { border-color: #DCD5C4; }
-    [data-testid="stCaptionContainer"] { color: #6E7B76; }
+    hr { border-color: var(--skh-line); }
+    [data-testid="stCaptionContainer"] { color: var(--skh-muted); }
     </style>
-    """,
-    unsafe_allow_html=True,
-)
+    """
+st.markdown(_BRAND_CSS, unsafe_allow_html=True)
 
 DB_PATH = os.environ.get("CLASSICAL_DB_PATH", "classical_28vols_v2.db")
 
@@ -90,8 +110,11 @@ def _build_zip_bytes(result):
     return buf.getvalue()
 
 
-if os.path.exists(LOGO_PATH):
-    st.image(LOGO_PATH, width=320)
+_logo_path = LOGO_DARK if _DARK else LOGO_LIGHT
+if os.path.exists(_logo_path):
+    st.image(_logo_path, width=320)
+elif os.path.exists(LOGO_LIGHT):
+    st.image(LOGO_LIGHT, width=320)
 else:
     st.title("Sri Krishna Homoeo")
 st.caption("Classical 28-Volume Case Analyzer | Upload any filled Men's, Women's, or Children's V4 Case-Taking Sheet to scan all 28 volumes and download Output 1 (Doctor's Analysis) & Output 2 (Patient Return Sheet).")

@@ -28,6 +28,10 @@ Sampled from the Sri Krishna Homoeo logo (`assets/sri_krishna_homoeo_logo.png`):
 
 The Streamlit theme lives in `.streamlit/config.toml` and the PDF palette in the colour constants at the top of the PDF section of `engine.py`.
 
+### Light and dark
+
+`.streamlit/config.toml` defines both `[theme.light]` and `[theme.dark]`, so the app follows the viewer's system setting and can be switched from the app's ⋮ menu, Settings, Appearance (System / Light / Dark). Light: teal ink on cream. Dark: cream ink `#E8F1ED` on deep teal `#0B2B28`, sidebar `#123A35`, gold accents `#C8A561`, muted text `#9FB5AF`. The app swaps the logo for the transparent dark-mode wordmark (`assets/sri_krishna_homoeo_logo_dark.png`) and the CSS variables switch with the theme. Contrast ratios: 12.3 light, 13.1 dark body, 6.5 gold on dark, all above WCAG AA. The PDFs stay light (they are printed).
+
 ## Clinical rules locked in the code
 
 - 100% of all 28 volumes in `classical_28vols_v2.db` are scanned before any remedy is selected.

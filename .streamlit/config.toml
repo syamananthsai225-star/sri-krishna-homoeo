@@ -1,6 +1,27 @@
+# Sri Krishna Homoeo brand theme (light + dark). Colours sampled from the logo:
+# deep teal #093633, gold #C8A561, cream #F8F7F3.
 [theme]
+base = "light"
 primaryColor = "#093633"
 backgroundColor = "#F8F7F3"
 secondaryBackgroundColor = "#EFEBDF"
 textColor = "#093633"
+borderColor = "#DCD5C4"
+linkColor = "#14524C"
 font = "sans serif"
+
+[theme.light]
+primaryColor = "#093633"
+backgroundColor = "#F8F7F3"
+secondaryBackgroundColor = "#EFEBDF"
+textColor = "#093633"
+borderColor = "#DCD5C4"
+linkColor = "#14524C"
+
+[theme.dark]
+primaryColor = "#C8A561"
+backgroundColor = "#0B2B28"
+secondaryBackgroundColor = "#123A35"
+textColor = "#E8F1ED"
+borderColor = "#1F4B45"
+linkColor = "#C8A561"
