@@ -13,6 +13,21 @@ Ready-to-deploy web application backed by **16 classical homeopathy books (28 vo
 | `requirements.txt`, `Dockerfile` | Dependencies and a container build for Google Cloud Run. |
 | `SARVAM_INDUS_PROMPT.txt` | The verification prompt used with Sarvam AI Indus. |
 
+## Brand palette
+
+Sampled from the Sri Krishna Homoeo logo (`assets/sri_krishna_homoeo_logo.png`):
+
+| Role | Colour |
+| --- | --- |
+| Deep teal (headings, table header, primary buttons, running header) | `#093633` |
+| Soft teal (sub-headings, hover) | `#14524C` |
+| Gold (header rule, callout border, secondary button outline) | `#C8A561` |
+| Cream (page background) | `#F8F7F3` |
+| Sand (sidebar, table stripe) | `#EFEBDF` / `#F4F0E4` |
+| Body text / muted text | `#1E2B29` / `#6E7B76` |
+
+The Streamlit theme lives in `.streamlit/config.toml` and the PDF palette in the colour constants at the top of the PDF section of `engine.py`.
+
 ## Clinical rules locked in the code
 
 - 100% of all 28 volumes in `classical_28vols_v2.db` are scanned before any remedy is selected.

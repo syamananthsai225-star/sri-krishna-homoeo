@@ -13,6 +13,33 @@ st.set_page_config(
     layout="centered"
 )
 
+LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sri_krishna_homoeo_logo.png")
+
+# Sri Krishna Homoeo brand palette: deep teal #093633, gold #C8A561, cream #F8F7F3
+st.markdown(
+    """
+    <style>
+    :root { --skh-teal:#093633; --skh-teal-soft:#14524C; --skh-gold:#C8A561; --skh-cream:#F8F7F3; --skh-sand:#EFEBDF; }
+    .stApp { background-color: #F8F7F3; }
+    h1, h2, h3 { color: #093633 !important; }
+    [data-testid="stSidebar"] { background-color: #EFEBDF; border-right: 1px solid #DCD5C4; }
+    [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color: #093633 !important; }
+    .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
+        background-color: #093633; border-color: #093633; color: #F8F7F3;
+    }
+    .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+        background-color: #14524C; border-color: #C8A561;
+    }
+    .stButton > button[kind="secondary"], .stDownloadButton > button[kind="secondary"] {
+        border-color: #C8A561; color: #093633; background-color: #FFFDF8;
+    }
+    hr { border-color: #DCD5C4; }
+    [data-testid="stCaptionContainer"] { color: #6E7B76; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 DB_PATH = os.environ.get("CLASSICAL_DB_PATH", "classical_28vols_v2.db")
 
 with st.spinner("Preparing 28-volume classical homeopathy database..."):
@@ -63,7 +90,10 @@ def _build_zip_bytes(result):
     return buf.getvalue()
 
 
-st.title("Sri Krishna Homoeo")
+if os.path.exists(LOGO_PATH):
+    st.image(LOGO_PATH, width=320)
+else:
+    st.title("Sri Krishna Homoeo")
 st.caption("Classical 28-Volume Case Analyzer | Upload any filled Men's, Women's, or Children's V4 Case-Taking Sheet to scan all 28 volumes and download Output 1 (Doctor's Analysis) & Output 2 (Patient Return Sheet).")
 
 MODEL_OPTIONS = {

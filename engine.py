@@ -837,12 +837,20 @@ def parse_repertory_remedies(conn, book_id, row_id, text):
 # PDF rendering
 # ---------------------------------------------------------------------------
 
-NAVY = colors.HexColor("#1B365D")
-BLUE = colors.HexColor("#2C5282")
-GRID = colors.HexColor("#C9D3E0")
-CALLOUT_BG = colors.HexColor("#FFF4E5")
-CALLOUT_BORDER = colors.HexColor("#D9822B")
-ROW_ALT = colors.HexColor("#F4F7FB")
+# Sri Krishna Homoeo brand palette (sampled from the logo artwork)
+BRAND_TEAL = colors.HexColor("#093633")        # logo wordmark
+BRAND_TEAL_SOFT = colors.HexColor("#14524C")   # secondary headings
+BRAND_GOLD = colors.HexColor("#C8A561")        # logo leaf / accent rule
+BRAND_CREAM = colors.HexColor("#F8F7F3")       # page background
+GRID = colors.HexColor("#DCD5C4")              # warm hairline
+CALLOUT_BG = colors.HexColor("#FBF2E0")        # gold-tinted callout
+CALLOUT_BORDER = colors.HexColor("#C8A561")
+ROW_ALT = colors.HexColor("#F4F0E4")           # cream table stripe
+BODY_TEXT = colors.HexColor("#1E2B29")
+MUTED_TEXT = colors.HexColor("#6E7B76")
+
+NAVY = BRAND_TEAL
+BLUE = BRAND_TEAL_SOFT
 
 HEADER_TEXT = "Sri Krishna Homoeo | Clinical Analysis"
 HR_RE = re.compile(r"^(-{3,}|\*{3,}|_{3,})$")
@@ -864,7 +872,7 @@ class _NumberedCanvas(pdfcanvas.Canvas):
         for state in self._saved_page_states:
             self.__dict__.update(state)
             self.setFont("Helvetica", 8)
-            self.setFillColor(colors.HexColor("#5A6B7B"))
+            self.setFillColor(MUTED_TEXT)
             self.drawCentredString(A4[0] / 2.0, 9 * mm, "Page %d of %d" % (self._pageNumber, total))
             pdfcanvas.Canvas.showPage(self)
         pdfcanvas.Canvas.save(self)
@@ -875,8 +883,8 @@ def _draw_page_frame(canv, doc):
     canv.setFont("Helvetica-Bold", 8)
     canv.setFillColor(NAVY)
     canv.drawString(16 * mm, A4[1] - 11 * mm, HEADER_TEXT)
-    canv.setStrokeColor(GRID)
-    canv.setLineWidth(0.5)
+    canv.setStrokeColor(BRAND_GOLD)
+    canv.setLineWidth(0.9)
     canv.line(16 * mm, A4[1] - 13 * mm, A4[0] - 16 * mm, A4[1] - 13 * mm)
     canv.restoreState()
 
@@ -945,10 +953,10 @@ def build_pdf_bytes(md_text, doc_title):
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle("TitleCustom", parent=styles["Heading1"], fontSize=14, textColor=NAVY, spaceAfter=8)
     h2_style = ParagraphStyle("H2Custom", parent=styles["Heading2"], fontSize=11.5, textColor=BLUE, spaceBefore=8, spaceAfter=4)
-    body_style = ParagraphStyle("BodyCustom", parent=styles["BodyText"], fontSize=9.5, leading=13.5, spaceAfter=4)
+    body_style = ParagraphStyle("BodyCustom", parent=styles["BodyText"], fontSize=9.5, leading=13.5, spaceAfter=4, textColor=BODY_TEXT)
     cell_style = ParagraphStyle("CellCustom", parent=body_style, fontSize=8.5, leading=11, spaceAfter=0)
     head_cell_style = ParagraphStyle("HeadCellCustom", parent=cell_style, textColor=colors.white, fontName="Helvetica-Bold")
-    callout_style = ParagraphStyle("CalloutCustom", parent=body_style, fontSize=9, leading=12)
+    callout_style = ParagraphStyle("CalloutCustom", parent=body_style, fontSize=9, leading=12, textColor=BODY_TEXT)
 
     width = A4[0] - 32 * mm
     story = [Paragraph(doc_title.replace("\u2014", " - "), title_style), Spacer(1, 4)]
