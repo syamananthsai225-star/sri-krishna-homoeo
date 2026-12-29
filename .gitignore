@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 classical_28vols.db
+classical_28vols_v2.db
 *.db-wal
 *.db-shm
 *.db.tmp.gz

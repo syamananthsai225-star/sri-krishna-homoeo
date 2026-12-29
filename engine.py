@@ -7,8 +7,8 @@ import gzip
 import glob
 import requests
 
-def ensure_db_ready(db_path="classical_28vols.db", parts_dir="db_parts"):
-    """Reconstruct classical_28vols.db from compressed GitHub-safe parts if needed."""
+def ensure_db_ready(db_path="classical_28vols_v2.db", parts_dir="db_parts"):
+    """Reconstruct classical_28vols_v2.db from compressed GitHub-safe parts if needed."""
     if os.path.exists(db_path) and os.path.getsize(db_path) > 10_000_000:
         return db_path
     parts = sorted(glob.glob(os.path.join(parts_dir, "classical_28vols.db.gz.part*")))
@@ -525,7 +525,7 @@ def _tag_book_lines(rows, mode, bounds, title=""):
     return out
 
 
-def retag_database(db_path="classical_28vols.db"):
+def retag_database(db_path="classical_28vols_v2.db"):
     """Re-tag every book_lines row with folder separation and chapter locking."""
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
@@ -778,11 +778,30 @@ def _remedy_from_token(tok):
     return None
 
 
+CROSS_REF_LINE_RE = re.compile(r"\(\s*see\b", re.IGNORECASE)
+
+
+def is_cross_reference_rubric(text):
+    """True for a pure cross-reference rubric such as "ABORTION: (See Miscarriage.)"."""
+    return bool(CROSS_REF_LINE_RE.search(text or ""))
+
+
+SEE_PAREN_RE = re.compile(r"\(\s*see[^)]*\)", re.IGNORECASE)
+
+
+def _remedies_after_colon(text):
+    """Remedy tokens after the ':' with any "(See ...)" pointer removed, so a
+    pure cross-reference rubric credits nobody."""
+    body = text.split(":", 1)[1]
+    body = SEE_PAREN_RE.sub(" ", body)
+    return _tokens_to_remedies(body)
+
+
 def parse_repertory_text(text):
     """Canonical remedies listed AFTER the ':' of a single rubric line."""
     if ":" not in (text or ""):
         return []
-    return _tokens_to_remedies(text.split(":", 1)[1])
+    return _remedies_after_colon(text)
 
 
 def _tokens_to_remedies(remedy_text):
@@ -800,7 +819,7 @@ def parse_repertory_remedies(conn, book_id, row_id, text):
     two continuation lines that carry no ':' of their own)."""
     if ":" not in (text or ""):
         return []
-    remedy_text = text.split(":", 1)[1]
+    remedy_text = SEE_PAREN_RE.sub(" ", text.split(":", 1)[1])
     for nxt in (row_id + 1, row_id + 2):
         row = conn.execute(
             "SELECT text FROM book_lines WHERE id=? AND book_id=?", (nxt, book_id)
@@ -1025,7 +1044,7 @@ def analyze_patient_case(
     if not os.path.exists(db_path):
         raise RuntimeError(
             "Classical 28-volume database not found. Upload db_parts/classical_28vols.db.gz.part1 "
-            "to part3 next to app.py so ensure_db_ready() can rebuild classical_28vols.db."
+            "to part3 next to app.py so ensure_db_ready() can rebuild classical_28vols_v2.db."
         )
 
     combined_text = (case_text or "").strip()
@@ -1070,7 +1089,7 @@ Include 18 to 24 high-value classical search_queries covering EVERY chief compla
         file_mime=file_mime if provider == "gemini" else None,
     )
 
-    # Stage 2: 100% deterministic dual-track scan across classical_28vols.db
+    # Stage 2: 100% deterministic dual-track scan across classical_28vols_v2.db
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
     total_books = cur.execute("SELECT COUNT(*) FROM books").fetchone()[0]
@@ -1273,7 +1292,7 @@ Include 18 to 24 high-value classical search_queries covering EVERY chief compla
     top8 = candidates[:8]
     verify_prompt = """You are the classical homeopathy verification gate. You receive the patient's parsed case and the top 8 scored remedy candidates, each with repertory rubrics and chapter-locked Materia Medica quotes.
 Apply these rules strictly:
-1. Downgrade or reject any candidate with a direct clinical contradiction against the patient's sheet (for example the opposite thirst, thermal state, or a missing core hallmark).
+1. Actively penalize or reject any candidate with a direct keynote contradiction against the patient's sheet. For example: Phosphorus craves cold drinks and company, so it contradicts a patient aggravated by cold water who prefers solitude; Zincum requires restless, fidgety feet; Arsenicum requires small sips and physical restlessness; Pyrogenium requires septic states, not merely an old historical fever.
 2. Weight recent symptom shifts (last 3-6 months) higher than resolved historical symptoms.
 3. Lock the FINAL 3 REMEDIES strictly from these 8 candidates. Keep any Gate B incompatibility blocks and keep the slot order given (slot #1 and #2 constitutional, slot #3 nosode only when a nosode candidate is present).
 4. For every locked remedy give one concise "missing_or_watchout" clinical note (what evidence is missing or what to watch out for).
@@ -1334,7 +1353,7 @@ CRITICAL RULES:
 4. Ground every remedy explanation in the verbatim classical book passages provided below, citing exact Book Title and Page/Line.
 5. Include any Gate B Classical Incompatibility Alerts provided.
 6. In Section 4 of Output 1 (Remedy Differentiation) show, for each locked remedy, BOTH the supporting proof and the "missing_or_watchout" clinical note provided in the locked remedies JSON.
-7. Return ONLY valid JSON with two keys: "output_1_doctor_markdown" and "output_2_patient_markdown".
+7. Potency safety: when low_vitality_or_advanced_pathology is true in the parsed case JSON (for example severe underweight / BMI under 17, a history of severe anaemia, deep chronic suppression, or frail vitality), default to 30C liquid split-dose (Organon §§245-248) rather than starting directly at 200C.\n8. Return ONLY valid JSON with two keys: "output_1_doctor_markdown" and "output_2_patient_markdown".
 
 FORMAT FOR "output_1_doctor_markdown":
 - Section 1: Case Header, Edition & Ticks Verification

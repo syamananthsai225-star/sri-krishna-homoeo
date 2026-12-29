@@ -13,7 +13,7 @@ st.set_page_config(
     layout="centered"
 )
 
-DB_PATH = os.environ.get("CLASSICAL_DB_PATH", "classical_28vols.db")
+DB_PATH = os.environ.get("CLASSICAL_DB_PATH", "classical_28vols_v2.db")
 
 with st.spinner("Preparing 28-volume classical homeopathy database..."):
     ensure_db_ready(DB_PATH, parts_dir="db_parts")
