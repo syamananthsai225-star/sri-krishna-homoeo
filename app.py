@@ -1,7 +1,10 @@
 import io
 import os
+import zipfile
+
 import streamlit as st
 from pypdf import PdfReader
+
 from engine import analyze_patient_case, ensure_db_ready, get_db_stats
 
 st.set_page_config(
@@ -23,6 +26,7 @@ if not _DB_STATS:
     )
     st.stop()
 
+
 def _get_secret(key_name):
     try:
         if hasattr(st, "secrets") and key_name in st.secrets:
@@ -30,6 +34,7 @@ def _get_secret(key_name):
     except Exception:
         pass
     return os.environ.get(key_name, "").strip()
+
 
 APP_PASSWORD = _get_secret("APP_PASSWORD")
 if APP_PASSWORD:
@@ -44,6 +49,19 @@ if APP_PASSWORD:
             else:
                 st.error("Incorrect password.")
         st.stop()
+
+if "last_result" not in st.session_state:
+    st.session_state["last_result"] = None
+
+
+def _build_zip_bytes(result):
+    """In-memory ZIP holding Output 1 and Output 2 PDFs."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("Output_1_Doctor_Analysis_%s.pdf" % result["safe_name"], result["output_1_pdf"])
+        zf.writestr("Output_2_Patient_Return_Sheet_%s.pdf" % result["safe_name"], result["output_2_pdf"])
+    return buf.getvalue()
+
 
 st.title("Sri Krishna Homoeo")
 st.caption("Classical 28-Volume Case Analyzer | Upload any filled Men's, Women's, or Children's V4 Case-Taking Sheet to scan all 28 volumes and download Output 1 (Doctor's Analysis) & Output 2 (Patient Return Sheet).")
@@ -76,10 +94,10 @@ with st.sidebar:
             api_key = st.text_input("Gemini API Key", type="password", help="Get a free key at aistudio.google.com/apikey")
         model_choice = st.selectbox(
             "Gemini Model",
-            ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-4-carbon", "Custom model..."],
+            ["gemini-helium", "gemini-4-carbon", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.5-flash-lite", "Custom model..."],
             index=0
         )
-        model_name = st.text_input("Custom Model ID", value="gemini-3.8-flash").strip() if model_choice == "Custom model..." else model_choice
+        model_name = st.text_input("Custom Model ID", value="gemini-helium").strip() if model_choice == "Custom model..." else model_choice
 
     st.divider()
     st.subheader("28-Volume Classical Library")
@@ -134,7 +152,7 @@ if st.button("Generate Clinical Reports (Output 1 & Output 2)", type="primary", 
     with st.status("Scanning all 28 classical volumes and generating reports...", expanded=True) as status:
         st.write("1. Parsing V4 case sheet symptoms, thermal state, mentals, and modalities...")
         st.write("2. Running deterministic full-text repertory and Materia Medica search across all 28 volumes...")
-        st.write(f"3. Finalizing strictly 3 remedies with {model_name} (temperature = 0) and building PDFs...")
+        st.write(f"3. Verifying the top 8 candidates and finalizing strictly 3 remedies with {model_name} (temperature = 0)...")
         try:
             result = analyze_patient_case(
                 api_key=api_key,
@@ -152,16 +170,23 @@ if st.button("Generate Clinical Reports (Output 1 & Output 2)", type="primary", 
             st.error(f"Error: {e}")
             st.stop()
 
+    # Keep the finished reports in session state so a download click never loses them.
+    st.session_state["last_result"] = result
+
+result = st.session_state.get("last_result")
+if result:
     st.success(f"Reports ready for {result['patient_name']} (Est. API cost: INR {result['cost_inr']})")
-    col1, col2 = st.columns(2)
+    zip_bytes = _build_zip_bytes(result)
+    col1, col2, col3 = st.columns(3)
     with col1:
         st.download_button(
             "Download Output 1: Doctor's Analysis (PDF)",
             data=result["output_1_pdf"],
             file_name=f"Output_1_Doctor_Analysis_{result['safe_name']}.pdf",
             mime="application/pdf",
-            type="primary",
-            width="stretch"
+            type="secondary",
+            width="stretch",
+            key=f"dl_output_1_{result['safe_name']}",
         )
     with col2:
         st.download_button(
@@ -169,8 +194,19 @@ if st.button("Generate Clinical Reports (Output 1 & Output 2)", type="primary", 
             data=result["output_2_pdf"],
             file_name=f"Output_2_Patient_Return_Sheet_{result['safe_name']}.pdf",
             mime="application/pdf",
+            type="secondary",
+            width="stretch",
+            key=f"dl_output_2_{result['safe_name']}",
+        )
+    with col3:
+        st.download_button(
+            "Download Both PDFs (ZIP)",
+            data=zip_bytes,
+            file_name=f"Sri_Krishna_Homoeo_Reports_{result['safe_name']}.zip",
+            mime="application/zip",
             type="primary",
-            width="stretch"
+            width="stretch",
+            key=f"dl_zip_{result['safe_name']}",
         )
 
     tab1, tab2 = st.tabs(["Output 1: Doctor's Clinical Analysis", "Output 2: Patient Return Sheet"])

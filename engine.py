@@ -102,10 +102,11 @@ from reportlab.pdfgen import canvas as pdfcanvas
 
 USD_TO_INR = 92.84
 PRICING_USD_PER_1M = {
-    "gemini-2.5-flash-lite": (0.10, 0.40),
-    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-helium": (1.50, 7.50),
+    "gemini-4-neon": (3.00, 15.00),
+    "gemini-4-carbon": (4.00, 20.00),
     "gemini-3.8-flash": (0.75, 3.75),
-    "gemini-4-hydrogen": (1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
 }
 
 CANONICAL_REMEDIES = [
