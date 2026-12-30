@@ -814,11 +814,11 @@ def _tokens_to_remedies(remedy_text):
     return found
 
 
-def parse_repertory_remedies(conn, book_id, row_id, text):
-    """Return canonical remedies listed AFTER the ':' of one rubric (plus up to
-    two continuation lines that carry no ':' of their own)."""
+def repertory_remedy_text(conn, book_id, row_id, text):
+    """The substring AFTER the ':' of one rubric, plus up to two continuation
+    lines from the same book that carry no ':' of their own."""
     if ":" not in (text or ""):
-        return []
+        return ""
     remedy_text = SEE_PAREN_RE.sub(" ", text.split(":", 1)[1])
     for nxt in (row_id + 1, row_id + 2):
         row = conn.execute(
@@ -830,7 +830,19 @@ def parse_repertory_remedies(conn, book_id, row_id, text):
         if ":" in nxt_text:
             break
         remedy_text += " " + nxt_text
-    return _tokens_to_remedies(remedy_text)
+    return remedy_text
+
+
+def rubric_lists_remedy(conn, book_id, row_id, text, remedy):
+    """Strict check: the matched rubric substring AFTER ':' must itself contain
+    a valid abbreviation for this exact remedy (no stray attribution)."""
+    return remedy in _tokens_to_remedies(repertory_remedy_text(conn, book_id, row_id, text))
+
+
+def parse_repertory_remedies(conn, book_id, row_id, text):
+    """Return canonical remedies listed AFTER the ':' of one rubric (plus up to
+    two continuation lines that carry no ':' of their own)."""
+    return _tokens_to_remedies(repertory_remedy_text(conn, book_id, row_id, text))
 
 
 # ---------------------------------------------------------------------------
@@ -1038,6 +1050,40 @@ def _context_quote(conn, row_id, book_id, remedy):
     return joined
 
 
+LOW_BMI_RE = re.compile(r"\bbmi\b\D{0,15}(\d+(?:\.\d+)?)")
+LOW_BMI_PHRASE_RE = re.compile(r"\bbmi\b\s*(?:<|below|under|less than)\s*17")
+LOW_HB_RE = re.compile(r"\b(?:hb|hgb|haemoglobin|hemoglobin)\b\D{0,15}(\d+(?:\.\d+)?)")
+LOW_VITALITY_PHRASE_RE = re.compile(
+    r"severely underweight|severe underweight|very underweight|severe anaemia|severe anemia|"
+    r"severe haemoglobin|low bmi|underweight child|emaciated"
+)
+
+
+def _apply_low_vitality_flag(case_json, case_text=""):
+    """Stage 1 post-processing: force low_vitality_or_advanced_pathology True when
+    the case shows BMI < 17, severe underweight or severe anaemia (Hb < 8%)."""
+    if not isinstance(case_json, dict):
+        return case_json
+    blob = (json.dumps(case_json) + " " + (case_text or "")).lower()
+    flag = bool(case_json.get("low_vitality_or_advanced_pathology"))
+    for m in LOW_BMI_RE.finditer(blob):
+        try:
+            if float(m.group(1)) < 17.0:
+                flag = True
+        except ValueError:
+            pass
+    for m in LOW_HB_RE.finditer(blob):
+        try:
+            if float(m.group(1)) < 8.0:
+                flag = True
+        except ValueError:
+            pass
+    if LOW_BMI_PHRASE_RE.search(blob) or LOW_VITALITY_PHRASE_RE.search(blob):
+        flag = True
+    case_json["low_vitality_or_advanced_pathology"] = flag
+    return case_json
+
+
 def analyze_patient_case(
     api_key,
     model_name,
@@ -1097,6 +1143,9 @@ Include 18 to 24 high-value classical search_queries covering EVERY chief compla
         file_mime=file_mime if provider == "gemini" else None,
     )
 
+    # Stage 1 post-processing: low-vitality flag must match the 30C potency choice
+    case_json = _apply_low_vitality_flag(case_json, combined_text)
+
     # Stage 2: 100% deterministic dual-track scan across classical_28vols_v2.db
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
@@ -1150,6 +1199,9 @@ Include 18 to 24 high-value classical search_queries covering EVERY chief compla
         for rid, book_id, text, _rank in rows:
             for rem in parse_repertory_remedies(conn, book_id, rid, text):
                 if rem in seen_a:
+                    continue
+                # strict verification: the text after ":" must list this exact remedy
+                if not rubric_lists_remedy(conn, book_id, rid, text, rem):
                     continue
                 seen_a.add(rem)
                 repertory_scores[rem] += weight * 2.0
@@ -1368,14 +1420,37 @@ FORMAT FOR "output_1_doctor_markdown":
 - Section 2: Ranked Totality of Symptoms
 - Section 3: Top 3 Indicated Remedies ONLY (with Classical Grounding + Incompatibility Alert)
 - Section 4: Remedy Differentiation, Missing / Watch-out Notes & 2 Quick Tie-Breaker Questions
-- Section 5: Complete Classical Prescription Plan (Single Remedy Only, Organon §§245-248, Day-28 Follow-Up, Red-Flag Safety & Diagnostic Workup)
+- Section 5: Complete Classical Prescription Plan (Single Remedy Only, Organon §§245-248, Day-28 Follow-Up, Red-Flag Safety & Diagnostic Workup) and it MUST also carry the Universal Rules Box and the Exact Step-by-Step Protocol for ALL THREE Bottles given below.
 
 FORMAT FOR "output_2_patient_markdown":
-- Complete Medicine List (3 Bottles Total: Bottle 1 Main, Bottle 2 Block-Clearing Backup, Bottle 3 Alternative Backup; size 30 white pills)
+- Complete Medicine List (3 Bottles Total: Bottle 1 Main Constitutional Medicine, Bottle 2 Acute Rescue or Intercurrent Nosode, Bottle 3 Alternative Constitutional Backup; size 30 white pills)
+- Universal Rules Box (Applies to ALL 3 Bottles)
 - Before Starting (washout rules)
+- Exact Step-by-Step Protocol for Bottle 1, Bottle 2 and Bottle 3 (never leave Bottle 2 or Bottle 3 vague)
 - Month 1 (Days 1 to 28): Bottle 1 Only
 - Day 28 Decision Guide: What to Take Next (4 IF-THEN branches)
 - Basic Daily Rules & Essential Health Checks
+
+MANDATORY UNIVERSAL CLINIC TIMING & PRECAUTIONS. Copy these into BOTH Output 1 (Section 5) and Output 2 exactly as written, for EVERY patient (Men's, Women's and Children's cases), naming the locked remedies in the bottle labels:
+
+A. Universal Rules Box (Applies to ALL 3 Bottles):
+- Universal 30-Minute Rule: Keep a strict 30-minute clean-mouth gap BEFORE and 30 minutes AFTER every dose (no food, breakfast, tea, coffee, milk, toothpaste, or mouthwash; plain water is fine up to 10-15 minutes before).
+- Handling & Antidotes: Never touch pellets with bare hands (tip into bottle cap or directly into clean water). Avoid raw mint, menthol lozenges, camphor, eucalyptus, and strong coffee.
+- Strict Single-Remedy Rule: Never take two different bottles on the same day.
+- Essential Allopathic Medicines: Never stop or skip prescribed daily allopathic medicines (such as thyroid or blood pressure tablets); simply keep a 30-to-60-minute gap between them and the homeopathic dose.
+
+B. Exact Step-by-Step Protocol for ALL THREE Bottles (Never leave Bottle 2 or Bottle 3 vague):
+- Bottle 1 (Main Constitutional Medicine):
+  * Washout: Complete a 48-hour gap from prior homeopathic remedies before starting.
+  * Day 1 Active Dose: First thing in the morning on an empty stomach (30 minutes before breakfast/first meal), dissolve 2 pellets in 100 mL (half a cup) of clean filtered water, stir gently with a clean spoon, take 1 teaspoonful once, and discard the remaining water.
+  * Days 2 to 28: Do NOT take active medicine every day. Take 2 unmedicated placebo pellets every morning 30 minutes before breakfast while observing symptoms.
+- Bottle 2 (Acute Rescue OR Intercurrent Nosode, clearly labeled by role):
+  * Preparation: Same gentle water method (2 pellets in 100 mL clean water, stir gently, take 1 teaspoonful, discard remainder) and same Universal 30-Minute Rule.
+  * If Acute Rescue (for sudden flares such as throbbing migraine, fever, or intense cramping): Take ONLY after doctor authorization AT THE ONSET OF THE ACUTE FLARE (any time of day on a clean mouth; do NOT wait until the next morning). Pause Bottle 1 during the flare and stop Bottle 2 immediately once the acute flare settles (never take daily for 28 days).
+  * If Intercurrent Nosode: Take ONLY after doctor authorization at Day 28 if Bottle 1 produced zero response. Leave a 48-hour washout gap, take one single morning empty-stomach dose (30 minutes before breakfast), then wait 14 days on morning placebo.
+- Bottle 3 (Alternative Constitutional Backup):
+  * Take ONLY after doctor authorization at Day 28 if switching from Bottle 1.
+  * Leave a 48-hour washout gap, then follow the exact same Bottle 1 schedule: Day 1 morning empty stomach (30 minutes before breakfast), 2 pellets in 100 mL clean water, stir gently, take 1 teaspoonful once, discard remainder, followed by Days 2 to 28 daily morning placebo and observation.
 
 PARSED CASE JSON:
 %s
